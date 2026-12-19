@@ -1,0 +1,38 @@
+name: Render R Markdown report
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - PA1_template.Rmd
+      - .github/workflows/render.yaml
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: Install report dependencies
+        run: Rscript -e 'install.packages(c("knitr", "markdown"))'
+      - name: Render report with knitr
+        run: |
+          Rscript -e 'knitr::knit2html("PA1_template.Rmd", quiet=TRUE)'
+          test -s PA1_template.md
+          test -s PA1_template.html
+          test "$(find figure -name '*.png' | wc -l)" -ge 4
+      - name: Commit generated report and figures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PA1_template.md PA1_template.html figure/
+          if ! git diff --cached --quiet; then
+            git commit -m "Render reproducible activity analysis with knitr"
+            git push origin HEAD:master
+          fi
